@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-09af513ae485c1ec95a236de9e626713ad419ef8",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/WarrantyTracker.sol": "project/contracts/WarrantyTracker.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/WarrantyTracker.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.28;\r\n\r\ncontract WarrantyTracker {\r\n    struct Warranty {\r\n        address owner;\r\n        uint256 purchaseDate;\r\n        uint256 warrantyPeriod;\r\n        address seller;\r\n        bool isRegistered;\r\n    }\r\n\r\n    mapping(string => Warranty) private warranties;\r\n\r\n    event ProductRegistered(\r\n        string indexed productId,\r\n        address indexed owner,\r\n        uint256 purchaseDate,\r\n        uint256 warrantyPeriod,\r\n        address indexed seller\r\n    );\r\n\r\n    event OwnershipTransferred(\r\n        string indexed productId,\r\n        address indexed previousOwner,\r\n        address indexed newOwner\r\n    );\r\n\r\n    function registerProduct(\r\n        string memory _productId,\r\n        uint256 _purchaseDate,\r\n        uint256 _warrantyPeriod,\r\n        address _seller\r\n    ) external {\r\n        require(!warranties[_productId].isRegistered, \"Product already registered\");\r\n\r\n        warranties[_productId] = Warranty({\r\n            owner: msg.sender,\r\n            purchaseDate: _purchaseDate,\r\n            warrantyPeriod: _warrantyPeriod,\r\n            seller: _seller,\r\n            isRegistered: true\r\n        });\r\n\r\n        emit ProductRegistered(_productId, msg.sender, _purchaseDate, _warrantyPeriod, _seller);\r\n    }\r\n\r\n    function verifyWarranty(string memory _productId)\r\n        external\r\n        view\r\n        returns (\r\n            address owner,\r\n            uint256 expiryTimestamp,\r\n            bool isValid,\r\n            uint256 purchaseDate,\r\n            address seller\r\n        )\r\n    {\r\n        Warranty memory warranty = warranties[_productId];\r\n        require(warranty.isRegistered, \"Product not registered\");\r\n\r\n        uint256 expiry = warranty.purchaseDate + warranty.warrantyPeriod;\r\n        bool valid = block.timestamp <= expiry;\r\n\r\n        return (warranty.owner, expiry, valid, warranty.purchaseDate, warranty.seller);\r\n    }\r\n\r\n    function transferOwnership(string memory _productId, address _newOwner) external {\r\n        Warranty storage warranty = warranties[_productId];\r\n        require(warranty.isRegistered, \"Product not registered\");\r\n        require(warranty.owner == msg.sender, \"Only current owner can transfer\");\r\n\r\n        address previousOwner = warranty.owner;\r\n        warranty.owner = _newOwner;\r\n\r\n        emit OwnershipTransferred(_productId, previousOwner, _newOwner);\r\n    }\r\n\r\n    function isProductRegistered(string memory _productId) external view returns (bool) {\r\n        return warranties[_productId].isRegistered;\r\n    }\r\n\r\n    function getWarrantyPeriod(string memory _productId) external view returns (uint256) {\r\n        require(warranties[_productId].isRegistered, \"Product not registered\");\r\n        return warranties[_productId].warrantyPeriod;\r\n    }\r\n}"
+      }
+    }
+  }
+}
